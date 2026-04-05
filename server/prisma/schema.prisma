@@ -1,0 +1,104 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+model User {
+  id        String  @id @default(uuid())
+  full_name String
+  email     String  @unique
+  password  String
+  avatar    String?
+  role      Role    @default(USER)
+  status    Status  @default(ACTIVE)
+
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  members  ChatMember[]
+  messages ChatMessage[]
+
+  @@map("users")
+}
+
+enum Role {
+  USER
+  ADMIN
+  MODERATOR
+  AI
+}
+
+enum Status {
+  ACTIVE
+  INACTIVE
+  BANNED
+}
+
+model ChatThread {
+  id     String   @id @default(uuid())
+  name   String
+  type   ChatType
+  avatar String?
+
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  members  ChatMember[]
+  messages ChatMessage[]
+
+  @@index([type])
+  @@index([name])
+
+  @@map("chat_thread")
+}
+
+enum ChatType {
+  GROUP
+  DIRECT
+  AI
+}
+
+model ChatMember {
+  id       String     @id @default(uuid())
+  user_id  String
+  room_id  String
+  role     MemberRole @default(MEMBER)
+  joinedAt DateTime   @default(now())
+
+  user  User       @relation(fields: [user_id], references: [id])
+  group ChatThread @relation(fields: [room_id], references: [id])
+
+  @@unique([user_id, room_id])
+  @@map("chat_member")
+}
+
+enum MemberRole {
+  ADMIN
+  MEMBER
+}
+
+model ChatMessage {
+  id        String      @id @default(uuid())
+  body      String      @db.Text
+  type      MessageType @default(TEXT)
+  room_id   String
+  sender_id String
+  createdAt DateTime    @default(now())
+
+  group  ChatThread @relation(fields: [room_id], references: [id])
+  sender User       @relation(fields: [sender_id], references: [id])
+
+  @@map("chat_message")
+}
+
+enum MessageType {
+  TEXT
+  IMAGE
+  FILE
+  LINK
+  SYSTEM
+}
